@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TDL AI Chatbot v6 — Thành Đạt LED</title>
+<title>TDL AI Chatbot v7 — Thành Đạt LED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -272,8 +272,18 @@ var Pure = (function () {
 
   /* Nhóm hàng + từ khoá nhận diện (đã bỏ dấu) */
   var CATEGORIES = [
+    { id: 'tennis', label: 'Đèn sân tennis', icon: '🎾',
+      keys: ['san tennis', 'tennis', 'den tennis'] },
+    { id: 'bongda', label: 'Đèn sân bóng đá', icon: '⚽',
+      keys: ['san bong da', 'bong da', 'san 5 nguoi', 'san 7 nguoi', 'san 11 nguoi', 'san bong'] },
+    { id: 'caulong', label: 'Đèn sân cầu lông', icon: '🏸',
+      keys: ['san cau long', 'cau long'] },
+    { id: 'bongchuyen', label: 'Đèn sân bóng chuyền', icon: '🏐',
+      keys: ['san bong chuyen', 'bong chuyen'] },
+    { id: 'daily', label: 'Đại lý / Nhà thầu', icon: '🤝',
+      keys: ['dai ly', 'nha phan phoi', 'mo dai ly', 'lam dai ly', 'chinh sach dai ly', 'nha thau', 'cong tac vien', 'ban si'] },
     { id: 'pha',   label: 'Đèn pha / Pickleball', icon: '🏓',
-      keys: ['den pha', 'pha led', 'module', 'pickleball', 'tennis', 'cau long', 'bong chuyen', 'bong da', 'san the thao', 'san bong', 'chong choi', 'pha cob', 'den thap'] },
+      keys: ['den pha', 'pha led', 'module', 'pickleball', 'san the thao', 'chong choi', 'pha cob', 'den thap'] },
     { id: 'duong', label: 'Đèn đường', icon: '🛣️',
       keys: ['den duong', 'duong led', 'cao ap', 'la hanh tinh', 'chiec la', 'cong lo', 'duong do thi', 'duong lang', 'duong lien xa'] },
     { id: 'xuong', label: 'Đèn nhà xưởng', icon: '🏭',
@@ -413,7 +423,7 @@ var Pure = (function () {
     if (f.province) lines.push('Tỉnh/thành giao hàng: ' + f.province);
     if (f.type) lines.push('Loại khách: ' + f.type);
     if (f.context) lines.push('Ngữ cảnh tư vấn: ' + f.context);
-    lines.push('Nguồn: Chatbot TDL AI v6 trên website');
+    lines.push('Nguồn: Chatbot TDL AI v7 trên website');
     return lines.join('\n');
   }
 
@@ -476,6 +486,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       { key: 'Chiều cao cột', q: 'Anh/chị cần cột cao khoảng bao nhiêu mét ạ?', options: ['6m', '8m', '10m', 'Trên 10m / theo dự án'] },
       { key: 'Đèn lắp kèm', q: 'Cột sẽ lắp kèm loại đèn nào ạ?', options: ['Đèn đường', 'Đèn pha sân thể thao', 'Chưa có đèn, cần tư vấn trọn bộ'] },
       { key: 'Số lượng', q: 'Anh/chị cần khoảng bao nhiêu cột, giao về tỉnh nào ạ?', options: ['1–5 cột', '6–20 cột', 'Trên 20 cột'] }
+    ]},
+    tennis: { title: 'Đèn sân tennis', conclusion: 'Sân tennis nên dùng đèn pha module chống chói 200W–300W chiếu đều mặt sân, tránh loá khi nhìn bóng trên cao. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án bố trí đèn và báo giá trọn gói ạ.', steps: [
+      { key: 'Số sân', q: 'Anh/chị cần chiếu sáng mấy sân tennis ạ?', options: ['1 sân', '2 sân', '3 sân trở lên'] },
+      { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa, cột cao khoảng bao nhiêu ạ?', options: ['Đã có cột 6–8m', 'Đã có cột dưới 6m', 'Chưa có cột, cần tư vấn trọn bộ'] },
+      { key: 'Mục đích', q: 'Sân dùng chơi phong trào hay thi đấu/kinh doanh ạ?', options: ['Chơi phong trào', 'Thi đấu / kinh doanh sân', 'Cả hai'] }
+    ]},
+    bongda: { title: 'Đèn sân bóng đá', conclusion: 'Sân bóng đá nên dùng đèn pha module chống chói 200W–400W, bố trí theo số cột và chiều cao cột để sáng đều, không loá mắt cầu thủ. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án và báo giá trọn gói ạ.', steps: [
+      { key: 'Quy mô sân', q: 'Sân bóng của anh/chị là sân mấy người ạ?', options: ['Sân 5 người', 'Sân 7 người', 'Sân 11 người'] },
+      { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa, dự kiến mấy cột ạ?', options: ['Đã có 4 cột', 'Đã có 6 cột trở lên', 'Chưa có cột, cần tư vấn trọn bộ'] },
+      { key: 'Mục đích', q: 'Sân dùng đá phong trào hay cho thuê/thi đấu ạ?', options: ['Đá phong trào', 'Cho thuê sân / thi đấu', 'Cả hai'] }
+    ]},
+    caulong: { title: 'Đèn sân cầu lông', conclusion: 'Sân cầu lông ưu tiên đèn chống chói, sáng đều, chọn công suất theo chiều cao trần và số sân để không loá mắt khi nhìn cầu trên cao. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, phương án cụ thể tuỳ trần và số đèn. Anh/chị để lại thông tin, em tư vấn mẫu phù hợp và báo giá ạ.', steps: [
+      { key: 'Vị trí sân', q: 'Sân cầu lông của anh/chị trong nhà hay ngoài trời ạ?', options: ['Trong nhà', 'Ngoài trời'] },
+      { key: 'Chiều cao trần', q: 'Trần sân cao khoảng bao nhiêu mét ạ?', options: ['Dưới 5m', '5–7m', 'Trên 7m', 'Ngoài trời, dùng cột'] },
+      { key: 'Số sân', q: 'Anh/chị cần chiếu sáng mấy sân ạ?', options: ['1 sân', '2–4 sân', '5 sân trở lên'] }
+    ]},
+    bongchuyen: { title: 'Đèn sân bóng chuyền', conclusion: 'Sân bóng chuyền nên dùng đèn pha module chống chói 200W–300W, bố trí theo cột để sáng đều toàn sân, không loá mắt người chơi. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án và báo giá ạ.', steps: [
+      { key: 'Vị trí sân', q: 'Sân bóng chuyền của anh/chị trong nhà hay ngoài trời ạ?', options: ['Trong nhà', 'Ngoài trời'] },
+      { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa ạ?', options: ['Đã có cột', 'Chưa có cột, cần tư vấn trọn bộ', 'Trong nhà, treo trần'] },
+      { key: 'Mục đích', q: 'Sân dùng chơi phong trào hay thi đấu ạ?', options: ['Chơi phong trào', 'Thi đấu / kinh doanh', 'Cả hai'] }
+    ]},
+    daily: { title: 'Đại lý / Nhà thầu', conclusion: 'Thành Đạt LED có chính sách giá sỉ cho đại lý, nhà phân phối và nhà thầu theo sản lượng và khu vực, kèm bảo vệ giá khu vực. Anh/chị để lại thông tin, em gửi chính sách đúng cấp và bảng giá sỉ qua Zalo ạ.', steps: [
+      { key: 'Vai trò', q: 'Anh/chị đang làm đại lý, nhà thầu hay nhà phân phối ạ?', options: ['Đại lý bán lẻ', 'Nhà thầu thi công', 'Nhà phân phối', 'Mới bắt đầu, cần tư vấn'] },
+      { key: 'Khu vực', q: 'Anh/chị hoạt động ở khu vực nào ạ?', options: ['Hà Nội / miền Bắc', 'Miền Trung', 'Miền Nam', 'Toàn quốc'] },
+      { key: 'Nhóm hàng', q: 'Anh/chị quan tâm nhóm hàng nào nhất ạ?', options: ['Đèn pha / sân thể thao', 'Đèn đường / nhà xưởng', 'Nguồn driver / phụ kiện', 'Nhiều nhóm'] }
     ]}
   };
   var GROUP_BUTTONS = [
@@ -484,11 +519,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     { label: '🏭 Nhà xưởng', action: 'flow:xuong' },
     { label: '🌳 Chiếu cây', action: 'flow:cay' },
     { label: '🔌 Nguồn driver', action: 'flow:nguon' },
-    { label: '⚽ Sân bóng / Tennis', action: 'ask:đèn sân bóng đá giá bao nhiêu' },
+    { label: '⚽ Sân bóng / Tennis', action: 'sport-menu' },
     { label: '☀️ Solar', action: 'flow:solar' },
     { label: '⛵ Đánh cá 12V/24V', action: 'flow:danhca' },
     { label: '🗼 Cột đèn', action: 'flow:cotden' },
-    { label: '🤝 Đại lý / báo giá', action: 'ask:chính sách đại lý và báo giá sỉ' },
+    { label: '🤝 Đại lý / báo giá', action: 'flow:daily' },
     { label: '🛡️ Bảo hành / giao hàng', action: 'ask:bảo hành và giao hàng' }
   ];
 
@@ -637,12 +672,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
   }
   function finishFlow() {
     var summary = flowSummaryText();
-    var ranked = (ctx.category === 'danhca' || ctx.category === 'cotden') ? [] : P.rankProducts(db.products, ctx, summary, 2);
+    var noCards = ['danhca','cotden','tennis','bongda','caulong','bongchuyen','daily'];
+    var ranked = noCards.indexOf(ctx.category) !== -1 ? [] : P.rankProducts(db.products, ctx, summary, 2);
     var h = '<div class="tdl-summary"><b>Tóm tắt nhu cầu:</b><br>' + esc(summary) + '</div>';
     if (ranked.length) {
       h += '<div style="margin-top:10px">Theo nhu cầu trên, anh/chị tham khảo trước ' + (ranked.length > 1 ? 'các mẫu' : 'mẫu') + ' này ạ. Giá cuối theo số lượng và cấu hình, em báo chính xác khi có thông tin liên hệ:</div>';
       ranked.forEach(function (p) { h += productCard(p); });
       ctx.sku = ranked[0].sku; saveCtx();
+    } else if (FLOWS[flow.id].conclusion) {
+      h += '<div style="margin-top:10px">' + esc(FLOWS[flow.id].conclusion) + '</div>';
     } else {
       h += '<div style="margin-top:10px">Em đã ghi nhận nhu cầu. Anh/chị để lại thông tin, đội ngũ kỹ thuật sẽ chọn mẫu phù hợp và báo giá chính xác ạ.</div>';
     }
@@ -676,7 +714,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       nguon: 'Anh/chị cho em biết nguồn cũ hãng gì, bao nhiêu W (hoặc gửi ảnh nhãn qua Zalo) để em chọn đúng mã thay thế ạ?',
       solar: 'Anh/chị lắp ở đâu và cần đèn sáng mỗi đêm khoảng bao lâu ạ?',
       danhca: 'Anh/chị cho em biết điện áp 12V hay 24V và số đèn dự kiến để em chọn đúng mẫu ạ?',
-      cotden: 'Anh/chị cho em biết chiều cao cột, số cột và tỉnh giao hàng để em báo giá chi tiết ạ?'
+      cotden: 'Anh/chị cho em biết chiều cao cột, số cột và tỉnh giao hàng để em báo giá chi tiết ạ?',
+      tennis: 'Anh/chị cho em biết số sân tennis và cột đèn hiện có để em lên phương án ạ?',
+      bongda: 'Anh/chị cho em biết sân mấy người và số cột hiện có để em lên phương án ạ?',
+      caulong: 'Anh/chị cho em biết sân trong nhà hay ngoài trời, chiều cao trần và số sân ạ?',
+      bongchuyen: 'Anh/chị cho em biết sân trong nhà hay ngoài trời và cột đèn hiện có ạ?',
+      daily: 'Anh/chị cho em biết khu vực hoạt động và nhóm hàng quan tâm để em gửi chính sách đúng cấp ạ?'
     };
     return map[catId] || 'Anh/chị dự kiến số lượng khoảng bao nhiêu, giao về tỉnh nào để em báo giá chính xác ạ?';
   }
@@ -802,6 +845,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       Array.prototype.forEach.call(el.parentNode.querySelectorAll('button'), function (b) { b.disabled = true; });
       var stop2 = typing();
       setTimeout(function () { stop2(); if (flow) answerFlow(val); }, 350);
+    } else if (action === 'sport-menu') {
+      addUser('Sân bóng / Tennis');
+      var stopSport = typing();
+      setTimeout(function () {
+        stopSport();
+        addMsg('Dạ, anh/chị cần tư vấn đèn cho môn thể thao nào ạ?' + chipsHtml([
+          { label: '🎾 Sân tennis', action: 'flow:tennis' },
+          { label: '⚽ Sân bóng đá', action: 'flow:bongda' },
+          { label: '🏓 Sân pickleball', action: 'flow:pha' },
+          { label: '🏸 Sân cầu lông', action: 'flow:caulong' },
+          { label: '🏐 Sân bóng chuyền', action: 'flow:bongchuyen' }
+        ], 'Chọn môn thể thao'), 'ai');
+      }, 350);
     } else if (action.indexOf('ask:') === 0) {
       handleUserText(action.slice(4));
     } else if (action.indexOf('quote-sku:') === 0) {
