@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TDL AI Chatbot v5 — Thành Đạt LED</title>
+<title>TDL AI Chatbot v6 — Thành Đạt LED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -38,9 +38,9 @@
   @media (max-width:420px){.tdl-head-btn{padding:8px 10px;font-size:12px}.tdl-head-name{font-size:14.5px}}
 
   /* ---------- Quick groups ---------- */
-  .tdl-groups{flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .tdl-groups::-webkit-scrollbar{display:none}
-  .tdl-group{flex-shrink:0;border:1.5px solid #dbeafe;background:#eff6ff;color:#075985;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;transition:background .15s,color .15s}
+  .tdl-groups{flex-shrink:0;background:#fff;border-bottom:1px solid var(--line);padding:9px 12px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  .tdl-group{border:1.5px solid #dbeafe;background:#eff6ff;color:#075985;border-radius:999px;padding:7px 6px;font-size:12px;font-weight:600;text-align:center;white-space:normal;line-height:1.25;transition:background .15s,color .15s}
+  @media (max-width:560px){.tdl-groups{grid-template-columns:repeat(4,1fr);padding:8px}.tdl-group{font-size:11px;padding:6px 3px}}
   .tdl-group:hover,.tdl-group.active{background:var(--blue);color:#fff;border-color:var(--blue)}
 
   /* ---------- Chat ---------- */
@@ -236,7 +236,7 @@
 <script>
 'use strict';
 /* ============================================================
-   TDL AI Chatbot v5 — Thành Đạt LED
+   TDL AI Chatbot v6 xem thử — Thành Đạt LED
    Dữ liệu: Apps Script API (Sheet TDL_CHATBOT_DATA) — giữ nguyên.
    Không ghi cứng giá/chính sách: mọi giá & chính sách đều lấy từ API.
    API lỗi -> trả lời trung tính, hướng khách sang Zalo.
@@ -273,7 +273,7 @@ var Pure = (function () {
   /* Nhóm hàng + từ khoá nhận diện (đã bỏ dấu) */
   var CATEGORIES = [
     { id: 'pha',   label: 'Đèn pha / Pickleball', icon: '🏓',
-      keys: ['den pha', 'pha led', 'module', 'pickleball', 'tennis', 'san the thao', 'san bong', 'chong choi', 'pha cob', 'den thap'] },
+      keys: ['den pha', 'pha led', 'module', 'pickleball', 'tennis', 'cau long', 'bong chuyen', 'bong da', 'san the thao', 'san bong', 'chong choi', 'pha cob', 'den thap'] },
     { id: 'duong', label: 'Đèn đường', icon: '🛣️',
       keys: ['den duong', 'duong led', 'cao ap', 'la hanh tinh', 'chiec la', 'cong lo', 'duong do thi', 'duong lang', 'duong lien xa'] },
     { id: 'xuong', label: 'Đèn nhà xưởng', icon: '🏭',
@@ -283,7 +283,11 @@ var Pure = (function () {
     { id: 'nguon', label: 'Nguồn / Driver', icon: '🔌',
       keys: ['nguon', 'driver', 'done', 'philips xitanium', 'xitanium', 'meanwell', 'mean well', 'inventronics', 'osram', 'lifud', 'moso', 'sosen', 'nguon to ong', 'chong set', 'cam bien'] },
     { id: 'solar', label: 'Đèn năng lượng mặt trời', icon: '☀️',
-      keys: ['nang luong mat troi', 'solar', 'pin lifepo4', 'lifepo4', 'ban chai', 'den pha nang luong'] }
+      keys: ['nang luong mat troi', 'solar', 'pin lifepo4', 'lifepo4', 'ban chai', 'den pha nang luong'] },
+    { id: 'danhca', label: 'Đèn đánh cá 12V/24V', icon: '⛵',
+      keys: ['danh ca', 'tau thuyen', 'den 12v', 'den 24v', '12v', '24v'] },
+    { id: 'cotden', label: 'Cột đèn chiếu sáng', icon: '🗼',
+      keys: ['cot den', 'cot thep', 'cot chieu sang'] }
   ];
   function categoryById(id) {
     for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].id === id) return CATEGORIES[i];
@@ -409,7 +413,7 @@ var Pure = (function () {
     if (f.province) lines.push('Tỉnh/thành giao hàng: ' + f.province);
     if (f.type) lines.push('Loại khách: ' + f.type);
     if (f.context) lines.push('Ngữ cảnh tư vấn: ' + f.context);
-    lines.push('Nguồn: Chatbot TDL AI v5 trên website');
+    lines.push('Nguồn: Chatbot TDL AI v6 trên website');
     return lines.join('\n');
   }
 
@@ -462,6 +466,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       { key: 'Vị trí lắp', q: 'Anh/chị lắp đèn ở đâu ạ?', options: ['Sân nhà / cổng', 'Đường làng / ngõ xóm', 'Trang trại / khu đất rộng', 'Công trình / dự án'] },
       { key: 'Thời gian sáng', q: 'Anh/chị cần đèn sáng mỗi đêm khoảng bao lâu ạ?', options: ['4–6 giờ', '6–10 giờ', 'Cả đêm', 'Cần tư vấn'] },
       { key: 'Diện tích chiếu', q: 'Khu vực cần chiếu rộng khoảng bao nhiêu ạ?', options: ['Nhỏ, quanh nhà', 'Vừa, sân vườn', 'Rộng, đường / bãi'] }
+    ]},
+    danhca: { title: 'Đèn đánh cá 12V/24V', steps: [
+      { key: 'Điện áp', q: 'Tàu/thuyền của anh/chị dùng điện bao nhiêu V ạ?', options: ['12V', '24V', 'Chưa rõ, cần tư vấn'] },
+      { key: 'Nhu cầu sáng', q: 'Anh/chị cần chiếu sáng khu vực nào trên tàu ạ?', options: ['Chiếu mặt nước dụ cá', 'Chiếu boong / làm việc', 'Cả hai'] },
+      { key: 'Số lượng', q: 'Anh/chị dự kiến lắp khoảng bao nhiêu đèn ạ?', options: ['1–4 đèn', '5–10 đèn', 'Trên 10 đèn'] }
+    ]},
+    cotden: { title: 'Cột đèn chiếu sáng', steps: [
+      { key: 'Chiều cao cột', q: 'Anh/chị cần cột cao khoảng bao nhiêu mét ạ?', options: ['6m', '8m', '10m', 'Trên 10m / theo dự án'] },
+      { key: 'Đèn lắp kèm', q: 'Cột sẽ lắp kèm loại đèn nào ạ?', options: ['Đèn đường', 'Đèn pha sân thể thao', 'Chưa có đèn, cần tư vấn trọn bộ'] },
+      { key: 'Số lượng', q: 'Anh/chị cần khoảng bao nhiêu cột, giao về tỉnh nào ạ?', options: ['1–5 cột', '6–20 cột', 'Trên 20 cột'] }
     ]}
   };
   var GROUP_BUTTONS = [
@@ -470,7 +484,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     { label: '🏭 Nhà xưởng', action: 'flow:xuong' },
     { label: '🌳 Chiếu cây', action: 'flow:cay' },
     { label: '🔌 Nguồn driver', action: 'flow:nguon' },
+    { label: '⚽ Sân bóng / Tennis', action: 'ask:đèn sân bóng đá giá bao nhiêu' },
     { label: '☀️ Solar', action: 'flow:solar' },
+    { label: '⛵ Đánh cá 12V/24V', action: 'flow:danhca' },
+    { label: '🗼 Cột đèn', action: 'flow:cotden' },
     { label: '🤝 Đại lý / báo giá', action: 'ask:chính sách đại lý và báo giá sỉ' },
     { label: '🛡️ Bảo hành / giao hàng', action: 'ask:bảo hành và giao hàng' }
   ];
@@ -620,7 +637,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
   }
   function finishFlow() {
     var summary = flowSummaryText();
-    var ranked = P.rankProducts(db.products, ctx, summary, 2);
+    var ranked = (ctx.category === 'danhca' || ctx.category === 'cotden') ? [] : P.rankProducts(db.products, ctx, summary, 2);
     var h = '<div class="tdl-summary"><b>Tóm tắt nhu cầu:</b><br>' + esc(summary) + '</div>';
     if (ranked.length) {
       h += '<div style="margin-top:10px">Theo nhu cầu trên, anh/chị tham khảo trước ' + (ranked.length > 1 ? 'các mẫu' : 'mẫu') + ' này ạ. Giá cuối theo số lượng và cấu hình, em báo chính xác khi có thông tin liên hệ:</div>';
@@ -657,7 +674,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       xuong: 'Anh/chị cho em biết diện tích xưởng và chiều cao trần để em tính số lượng đèn phù hợp ạ?',
       cay: 'Cây của anh/chị cao khoảng bao nhiêu mét, cần chiếu bao nhiêu cây ạ?',
       nguon: 'Anh/chị cho em biết nguồn cũ hãng gì, bao nhiêu W (hoặc gửi ảnh nhãn qua Zalo) để em chọn đúng mã thay thế ạ?',
-      solar: 'Anh/chị lắp ở đâu và cần đèn sáng mỗi đêm khoảng bao lâu ạ?'
+      solar: 'Anh/chị lắp ở đâu và cần đèn sáng mỗi đêm khoảng bao lâu ạ?',
+      danhca: 'Anh/chị cho em biết điện áp 12V hay 24V và số đèn dự kiến để em chọn đúng mẫu ạ?',
+      cotden: 'Anh/chị cho em biết chiều cao cột, số cột và tỉnh giao hàng để em báo giá chi tiết ạ?'
     };
     return map[catId] || 'Anh/chị dự kiến số lượng khoảng bao nhiêu, giao về tỉnh nào để em báo giá chính xác ạ?';
   }
@@ -672,8 +691,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
 
     /* Chào hỏi */
     if (/^(xin chao|chao|hello|hi|alo)\b/.test(q) && q.length < 30) {
-      addMsg('Dạ em chào anh/chị! Em là trợ lý tư vấn của <b>Thành Đạt LED</b>. Anh/chị đang cần đèn cho sân thể thao, nhà xưởng, đường, sân vườn hay nguồn driver ạ?' +
+      addMsg('Dạ em chào anh/chị, em là <b>chuyên gia tư vấn chiếu sáng của Thành Đạt LED</b>. Anh/chị đang cần đèn cho công trình nào ạ? Em tư vấn đúng loại, đúng công suất và báo giá tại xưởng cho mình.' +
         chipsHtml(GROUP_BUTTONS.slice(0, 6).map(function (g) { return { label: g.label, action: g.action }; }), 'Chọn nhóm cần tư vấn'), 'ai');
+      return;
+    }
+
+    /* FAQ chuyên biệt (sân bóng/tennis/đánh cá/cột/khoảng giá...) thắng thẻ sản phẩm chung,
+       trừ khi khách hỏi đúng mã SKU. Dữ liệu FAQ lấy từ Sheet qua API như cũ. */
+    var faqKeywordHit = topFaq && q.indexOf(P.normalizeVN(topFaq.row[0] || '')) !== -1;
+    var skuAsked = ctx.sku && q.indexOf(P.normalizeVN(ctx.sku)) !== -1;
+    if (topFaq && topFaq.score >= 14 && faqKeywordHit && !skuAsked && !ent.watt) {
+      var faqBody = esc(String(topFaq.row[2] || '').trim()).replace(/\n/g, '<br>');
+      var faqExtra = String(topFaq.row[3] || '').trim();
+      if (faqExtra && faqBody.indexOf(esc(faqExtra)) === -1 && ['Sân bóng đá','Sân tennis','Sân cầu lông','Sân bóng chuyền','Đánh cá 12V24V','Cột đèn'].indexOf(faqExtra) === -1) faqBody += '<br>' + esc(faqExtra).replace(/\n/g, '<br>');
+      faqBody += '<div style="margin-top:10px">' + esc(screeningQuestion(ctx.category)) + '</div>';
+      faqBody += chipsHtml(followupChips(ctx.category));
+      addMsg(faqBody, 'ai');
       return;
     }
 
@@ -872,8 +905,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
   applyConfig();
   var welcome = document.createElement('div');
   welcome.className = 'tdl-welcome';
-  welcome.innerHTML = '<div class="icon">💡</div><h3>Chào anh/chị, em là TDL AI</h3>' +
-    '<p>Trợ lý tư vấn đèn LED của Thành Đạt LED. Chọn nhóm hàng bên dưới hoặc gõ câu hỏi, em tư vấn chọn đúng loại và báo giá nhanh ạ.</p>';
+  welcome.innerHTML = '<div class="icon">💡</div><h3>Chào anh/chị, em là chuyên gia tư vấn chiếu sáng TDL</h3>' +
+    '<p>Em giúp anh/chị chọn đúng loại đèn, đúng công suất, đúng ngân sách — đèn pha, đèn đường, nhà xưởng, sân bóng, tennis, pickleball, chiếu cây, solar, nguồn driver, đánh cá 12V/24V và cột đèn.</p>';
   chatEl.appendChild(welcome);
   addMsg('Anh/chị đang cần tư vấn nhóm nào ạ?' +
     chipsHtml(GROUP_BUTTONS.map(function (g) { return { label: g.label, action: g.action }; }), 'Tư vấn nhanh'), 'ai');
