@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TDL AI Chatbot v9 — Thành Đạt LED</title>
+<title>TDL AI Chatbot v10 — Thành Đạt LED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -236,7 +236,7 @@
 <script>
 'use strict';
 /* ============================================================
-   TDL AI Chatbot v6 xem thử — Thành Đạt LED
+   TDL AI Chatbot v10 xem thử — Thành Đạt LED
    Dữ liệu: Apps Script API (Sheet TDL_CHATBOT_DATA) — giữ nguyên.
    Không ghi cứng giá/chính sách: mọi giá & chính sách đều lấy từ API.
    API lỗi -> trả lời trung tính, hướng khách sang Zalo.
@@ -302,6 +302,29 @@ var Pure = (function () {
   function categoryById(id) {
     for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].id === id) return CATEGORIES[i];
     return null;
+  }
+  /* Khoảng giá tham khảo theo nhóm hàng: khách biết ngân sách trước,
+     giá từng mã là GIÁ TỪ (cấu hình rẻ nhất), giá cuối theo cấu hình/số lượng. */
+  var PRICE_RANGES = {
+    pha: '720.000đ–10.860.000đ tuỳ công suất/cấu hình',
+    duong: '670.000đ–5.710.000đ tuỳ công suất/cấu hình',
+    xuong: '1.490.000đ–3.170.000đ tuỳ công suất/cấu hình',
+    cay: '540.000đ–1.600.000đ tuỳ công suất/cấu hình',
+    nguon: 'nguồn Philips 1.110.000đ–1.360.000đ tuỳ công suất, hãng khác báo giá theo mã/cấu hình',
+    solar: '900.000đ–5.650.000đ tuỳ công suất/cấu hình pin',
+    tennis: 'pha thể thao 200W khoảng 2.480.000đ/bộ, tổng tuỳ số đèn/cột',
+    bongda: 'pha thể thao 200W khoảng 2.480.000đ/bộ, tổng tuỳ số đèn/cột',
+    caulong: 'pha thể thao 200W khoảng 2.480.000đ/bộ, tổng tuỳ số đèn/cột',
+    bongchuyen: 'pha thể thao 200W khoảng 2.480.000đ/bộ, tổng tuỳ số đèn/cột'
+  };
+  function priceRangeText(catId) {
+    return PRICE_RANGES[catId] || 'báo giá theo cấu hình/số lượng';
+  }
+  function priceRangeIntro(catId) {
+    var cat = categoryById(catId);
+    var label = cat ? cat.label : 'Nhóm hàng này';
+    return label + ' bên em có khoảng giá tham khảo ' + priceRangeText(catId) +
+      '. Giá từng mã dưới đây là giá từ (cấu hình rẻ nhất), giá cuối theo cấu hình/số lượng ạ.';
   }
   /* Nhận diện nhóm từ text khách gõ hoặc từ cột category của sản phẩm */
   function detectCategory(text) {
@@ -477,7 +500,7 @@ var Pure = (function () {
     if (f.province) lines.push('Tỉnh/thành giao hàng: ' + f.province);
     if (f.type) lines.push('Loại khách: ' + f.type);
     if (f.context) lines.push('Ngữ cảnh tư vấn: ' + f.context);
-    lines.push('Nguồn: Chatbot TDL AI v7 trên website');
+    lines.push('Nguồn: Chatbot TDL AI v10 trên website');
     return lines.join('\n');
   }
 
@@ -488,7 +511,8 @@ var Pure = (function () {
     isKnowledgeAsk: isKnowledgeAsk, rankKnowledgeFaqs: rankKnowledgeFaqs,
     normalizeProduct: normalizeProduct, scoreProduct: scoreProduct, rankProducts: rankProducts,
     validatePhoneVN: validatePhoneVN, buildNote: buildNote,
-    makeLeadCode: makeLeadCode, buildZaloText: buildZaloText, zaloLink: zaloLink
+    makeLeadCode: makeLeadCode, buildZaloText: buildZaloText, zaloLink: zaloLink,
+    PRICE_RANGES: PRICE_RANGES, priceRangeText: priceRangeText, priceRangeIntro: priceRangeIntro
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
@@ -543,22 +567,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       { key: 'Đèn lắp kèm', q: 'Cột sẽ lắp kèm loại đèn nào ạ?', options: ['Đèn đường', 'Đèn pha sân thể thao', 'Chưa có đèn, cần tư vấn trọn bộ'] },
       { key: 'Số lượng', q: 'Anh/chị cần khoảng bao nhiêu cột, giao về tỉnh nào ạ?', options: ['1–5 cột', '6–20 cột', 'Trên 20 cột'] }
     ]},
-    tennis: { title: 'Đèn sân tennis', conclusion: 'Sân tennis nên dùng đèn pha module chống chói 200W–300W chiếu đều mặt sân, tránh loá khi nhìn bóng trên cao. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án bố trí đèn và báo giá trọn gói ạ.', steps: [
+    tennis: { title: 'Đèn sân tennis', conclusion: 'Sân tennis nên dùng đèn pha module chống chói 200W–300W chiếu đều mặt sân, tránh loá khi nhìn bóng trên cao. Anh/chị để lại thông tin, em lên phương án bố trí đèn và báo giá trọn gói ạ.', steps: [
       { key: 'Số sân', q: 'Anh/chị cần chiếu sáng mấy sân tennis ạ?', options: ['1 sân', '2 sân', '3 sân trở lên'] },
       { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa, cột cao khoảng bao nhiêu ạ?', options: ['Đã có cột 6–8m', 'Đã có cột dưới 6m', 'Chưa có cột, cần tư vấn trọn bộ'] },
       { key: 'Mục đích', q: 'Sân dùng chơi phong trào hay thi đấu/kinh doanh ạ?', options: ['Chơi phong trào', 'Thi đấu / kinh doanh sân', 'Cả hai'] }
     ]},
-    bongda: { title: 'Đèn sân bóng đá', conclusion: 'Sân bóng đá nên dùng đèn pha module chống chói 200W–400W, bố trí theo số cột và chiều cao cột để sáng đều, không loá mắt cầu thủ. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án và báo giá trọn gói ạ.', steps: [
+    bongda: { title: 'Đèn sân bóng đá', conclusion: 'Sân bóng đá nên dùng đèn pha module chống chói 200W–400W, bố trí theo số cột và chiều cao cột để sáng đều, không loá mắt cầu thủ. Anh/chị để lại thông tin, em lên phương án và báo giá trọn gói ạ.', steps: [
       { key: 'Quy mô sân', q: 'Sân bóng của anh/chị là sân mấy người ạ?', options: ['Sân 5 người', 'Sân 7 người', 'Sân 11 người'] },
       { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa, dự kiến mấy cột ạ?', options: ['Đã có 4 cột', 'Đã có 6 cột trở lên', 'Chưa có cột, cần tư vấn trọn bộ'] },
       { key: 'Mục đích', q: 'Sân dùng đá phong trào hay cho thuê/thi đấu ạ?', options: ['Đá phong trào', 'Cho thuê sân / thi đấu', 'Cả hai'] }
     ]},
-    caulong: { title: 'Đèn sân cầu lông', conclusion: 'Sân cầu lông ưu tiên đèn chống chói, sáng đều, chọn công suất theo chiều cao trần và số sân để không loá mắt khi nhìn cầu trên cao. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, phương án cụ thể tuỳ trần và số đèn. Anh/chị để lại thông tin, em tư vấn mẫu phù hợp và báo giá ạ.', steps: [
+    caulong: { title: 'Đèn sân cầu lông', conclusion: 'Sân cầu lông ưu tiên đèn chống chói, sáng đều, chọn công suất theo chiều cao trần và số sân để không loá mắt khi nhìn cầu trên cao. Anh/chị để lại thông tin, em tư vấn mẫu phù hợp và báo giá ạ.', steps: [
       { key: 'Vị trí sân', q: 'Sân cầu lông của anh/chị trong nhà hay ngoài trời ạ?', options: ['Trong nhà', 'Ngoài trời'] },
       { key: 'Chiều cao trần', q: 'Trần sân cao khoảng bao nhiêu mét ạ?', options: ['Dưới 5m', '5–7m', 'Trên 7m', 'Ngoài trời, dùng cột'] },
       { key: 'Số sân', q: 'Anh/chị cần chiếu sáng mấy sân ạ?', options: ['1 sân', '2–4 sân', '5 sân trở lên'] }
     ]},
-    bongchuyen: { title: 'Đèn sân bóng chuyền', conclusion: 'Sân bóng chuyền nên dùng đèn pha module chống chói 200W–300W, bố trí theo cột để sáng đều toàn sân, không loá mắt người chơi. Giá tham khảo pha thể thao 200W khoảng 2.480.000đ/bộ, tổng chi phí tuỳ số đèn và cột. Anh/chị để lại thông tin, em lên phương án và báo giá ạ.', steps: [
+    bongchuyen: { title: 'Đèn sân bóng chuyền', conclusion: 'Sân bóng chuyền nên dùng đèn pha module chống chói 200W–300W, bố trí theo cột để sáng đều toàn sân, không loá mắt người chơi. Anh/chị để lại thông tin, em lên phương án và báo giá ạ.', steps: [
       { key: 'Vị trí sân', q: 'Sân bóng chuyền của anh/chị trong nhà hay ngoài trời ạ?', options: ['Trong nhà', 'Ngoài trời'] },
       { key: 'Cột đèn', q: 'Sân đã có cột đèn chưa ạ?', options: ['Đã có cột', 'Chưa có cột, cần tư vấn trọn bộ', 'Trong nhà, treo trần'] },
       { key: 'Mục đích', q: 'Sân dùng chơi phong trào hay thi đấu ạ?', options: ['Chơi phong trào', 'Thi đấu / kinh doanh', 'Cả hai'] }
@@ -700,9 +724,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     h += '<div class="tdl-prod-name">' + esc(p.category || 'Sản phẩm TDL') + (p.watt ? ' ' + esc(p.watt.toUpperCase()) : '') + '</div>';
     h += '<div class="tdl-prod-sku">Mã: ' + esc(p.sku) + '</div>';
     h += '<div class="tdl-prod-grid">';
-    h += '<div class="tdl-stat"><div class="tdl-stat-lbl">Giá hiển thị</div><div class="tdl-stat-val price">' + (price ? esc(price) : 'Liên hệ báo giá') + '</div></div>';
+    h += '<div class="tdl-stat"><div class="tdl-stat-lbl">Giá từ</div><div class="tdl-stat-val price">' + (price ? esc(price) : 'Liên hệ báo giá') + '</div></div>';
     h += '<div class="tdl-stat"><div class="tdl-stat-lbl">Bảo hành</div><div class="tdl-stat-val">' + esc(p.warranty || 'Theo cấu hình') + '</div></div>';
     h += '</div>';
+    h += '<div class="tdl-prod-spec">Khoảng giá nhóm này: ' + esc(P.priceRangeText(p.catId)) +
+      '. Giá mã này là giá từ (cấu hình rẻ nhất), giá cuối theo cấu hình/số lượng.</div>';
     if (p.spec) {
       var spec = p.spec.length > 320 ? p.spec.slice(0, 320) + '…' : p.spec;
       h += '<div class="tdl-prod-spec">' + esc(spec) + '</div>';
@@ -788,8 +814,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     var noCards = ['danhca','cotden','tennis','bongda','caulong','bongchuyen','daily'];
     var ranked = noCards.indexOf(ctx.category) !== -1 ? [] : P.rankProducts(db.products, ctx, summary, 2);
     var h = '<div class="tdl-summary"><b>Tóm tắt nhu cầu:</b><br>' + esc(summary) + '</div>';
+    h += '<div style="margin-top:10px">' + esc(P.priceRangeIntro(flow.id)) + '</div>';
     if (ranked.length) {
-      h += '<div style="margin-top:10px">Theo nhu cầu trên, anh/chị tham khảo trước ' + (ranked.length > 1 ? 'các mẫu' : 'mẫu') + ' này ạ. Giá cuối theo số lượng và cấu hình, em báo chính xác khi có thông tin liên hệ:</div>';
+      h += '<div style="margin-top:10px">Theo nhu cầu trên, anh/chị tham khảo trước ' + (ranked.length > 1 ? 'các mẫu' : 'mẫu') + ' cụ thể này ạ. Em báo giá chính xác khi có thông tin liên hệ:</div>';
       ranked.forEach(function (p) { h += productCard(p); });
       ctx.sku = ranked[0].sku; saveCtx();
     } else if (FLOWS[flow.id].conclusion) {
@@ -873,7 +900,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     var faqKeywordHit = topFaq && q.indexOf(P.normalizeVN(topFaq.row[0] || '')) !== -1;
     var skuAsked = ctx.sku && q.indexOf(P.normalizeVN(ctx.sku)) !== -1;
     if (topFaq && topFaq.score >= 14 && faqKeywordHit && !skuAsked && !ent.watt) {
-      var faqBody = esc(String(topFaq.row[2] || '').trim()).replace(/\n/g, '<br>');
+      var faqBody = (isPriceAsk && ctx.category ? esc(P.priceRangeIntro(ctx.category)) + '<br>' : '') +
+        esc(String(topFaq.row[2] || '').trim()).replace(/\n/g, '<br>');
       var faqExtra = String(topFaq.row[3] || '').trim();
       if (faqExtra && faqBody.indexOf(esc(faqExtra)) === -1 && ['Sân bóng đá','Sân tennis','Sân cầu lông','Sân bóng chuyền','Đánh cá 12V24V','Cột đèn'].indexOf(faqExtra) === -1) faqBody += '<br>' + esc(faqExtra).replace(/\n/g, '<br>');
       faqBody += '<div style="margin-top:10px">' + esc(screeningQuestion(ctx.category)) + '</div>';
@@ -885,8 +913,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     /* Hỏi giá / hỏi sản phẩm cụ thể -> ưu tiên thẻ sản phẩm đúng nhóm + công suất gần nhất */
     if ((isPriceAsk || hasProductIntent) && rankedProducts.length && (ent.category || ent.watt || isPriceAsk)) {
       var cat = ctx.category ? P.categoryById(ctx.category) : null;
-      var intro = 'Dạ, ' + (cat ? cat.label.toLowerCase() : 'sản phẩm') +
-        (ctx.watt ? ' khoảng ' + ctx.watt + 'W' : '') + ' bên em có các mẫu phù hợp này ạ:';
+      var intro = 'Dạ, ' + P.priceRangeIntro(ctx.category) +
+        ' Mẫu cụ thể' + (ctx.watt ? ' khoảng ' + ctx.watt + 'W' : '') + ' phù hợp với anh/chị là:';
       var h = esc(intro);
       rankedProducts.forEach(function (p) { h += productCard(p); });
       h += '<div style="margin-top:10px">' + esc(screeningQuestion(ctx.category)) + '</div>';
@@ -899,7 +927,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     if (topFaq && topFaq.score >= 6) {
       var answer = String(topFaq.row[2] || '').trim();
       var extra = String(topFaq.row[3] || '').trim();
-      var body = esc(answer).replace(/\n/g, '<br>');
+      var body = (isPriceAsk && ctx.category ? esc(P.priceRangeIntro(ctx.category)) + '<br>' : '') +
+        esc(answer).replace(/\n/g, '<br>');
       if (extra && answer.indexOf(extra) === -1) body += '<br>' + esc(extra).replace(/\n/g, '<br>');
       body += '<div style="margin-top:10px">' + esc(screeningQuestion(ctx.category)) + '</div>';
       body += chipsHtml(followupChips(ctx.category));
