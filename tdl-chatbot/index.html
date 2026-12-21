@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TDL AI Chatbot v8 — Thành Đạt LED</title>
+<title>TDL AI Chatbot v9 — Thành Đạt LED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -358,6 +358,27 @@ var Pure = (function () {
       .sort(function (a, b) { return b.score - a.score; });
   }
 
+  /* Câu hỏi kiến thức: khách muốn tìm hiểu, không phải hỏi giá/sản phẩm cụ thể.
+     Nhận diện trên text đã bỏ dấu; hỏi giá rõ ràng (gia/bao gia) thì không vào nhánh này. */
+  var KNOWLEDGE_RE = /(la gi|khac nhau|the nao|co can|bi sao|nen chon|nen dung|quan trong|tiet kiem|chong nuoc|bao nhieu lux|bao nhieu lumen|bao nhieu w|hay highbay|mono|poly|ip6[567]|lux|lumen|nhap nhay|chong set|cam bien|thay chip|sua den|bo tri|khoang cach|chong no|ve sinh|bao tri|chip|driver|dim|dieu chinh do sang|anh sang vang|anh sang trang|3000k|4000k|6500k|lifepo4)/;
+  var PRICE_RE = /(gia|bao gia|gia si|bao nhieu tien)/;
+  function isKnowledgeAsk(text) {
+    var q = normalizeVN(text);
+    return KNOWLEDGE_RE.test(q) && !PRICE_RE.test(q);
+  }
+  /* Xếp FAQ cho câu kiến thức: hạ điểm các dòng giới thiệu nhóm chung
+     (đèn pha/đèn đường/pickleball...) để chủ đề kiến thức cụ thể thắng. */
+  var GENERIC_FAQ = { 'pickleball': 1, 'den pha': 1, 'den duong': 1, 'den nha xuong': 1,
+    'den chieu cay': 1, 'nguon driver': 1, 'den nang luong mat troi': 1, 'lien he': 1,
+    'tu van': 1, 'bao gia': 1, 'den san bong da': 1, 'den san tennis': 1,
+    'den san cau long': 1, 'den san bong chuyen': 1, 'cot den chieu sang': 1 };
+  function rankKnowledgeFaqs(faqs, query) {
+    return rankFaqs(faqs, query).map(function (x) {
+      var adj = x.score - (GENERIC_FAQ[normalizeVN(x.row[0] || '')] ? 8 : 0);
+      return { row: x.row, score: x.score, adjScore: adj };
+    }).sort(function (a, b) { return b.adjScore - a.adjScore; });
+  }
+
   /* Sản phẩm chuẩn hoá: {sku,category,watt,price,spec,warranty,keyword,landing,catId,wattNum} */
   function normalizeProduct(row) {
     if (!row || !row[0]) return null;
@@ -464,6 +485,7 @@ var Pure = (function () {
     normalizeVN: normalizeVN, escapeHtml: escapeHtml, formatPrice: formatPrice, safeUrl: safeUrl,
     CATEGORIES: CATEGORIES, categoryById: categoryById, detectCategory: detectCategory,
     parseEntities: parseEntities, scoreFaq: scoreFaq, rankFaqs: rankFaqs,
+    isKnowledgeAsk: isKnowledgeAsk, rankKnowledgeFaqs: rankKnowledgeFaqs,
     normalizeProduct: normalizeProduct, scoreProduct: scoreProduct, rankProducts: rankProducts,
     validatePhoneVN: validatePhoneVN, buildNote: buildNote,
     makeLeadCode: makeLeadCode, buildZaloText: buildZaloText, zaloLink: zaloLink
@@ -828,6 +850,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       addMsg('Dạ em chào anh/chị, em là <b>chuyên gia tư vấn chiếu sáng của Thành Đạt LED</b>. Anh/chị đang cần đèn cho công trình nào ạ? Em tư vấn đúng loại, đúng công suất và báo giá tại xưởng cho mình.' +
         chipsHtml(GROUP_BUTTONS.slice(0, 6).map(function (g) { return { label: g.label, action: g.action }; }), 'Chọn nhóm cần tư vấn'), 'ai');
       return;
+    }
+
+    /* Câu hỏi kiến thức (IP/lux/lumen/chip/driver/cảm biến...) -> trả lời đúng chủ đề
+       trong FAQ Sheet trước, không bị thẻ sản phẩm hay dòng giới thiệu nhóm chung cướp mất.
+       Hỏi giá rõ ràng không vào nhánh này. Cần synonym mở rộng trong Sheet đi kèm. */
+    if (P.isKnowledgeAsk(text) && !(ctx.sku && q.indexOf(P.normalizeVN(ctx.sku)) !== -1)) {
+      var kFaq = P.rankKnowledgeFaqs(db.faq, text)[0];
+      if (kFaq && kFaq.adjScore >= 5) {
+        var kBody = esc(String(kFaq.row[2] || '').trim()).replace(/\n/g, '<br>');
+        var kExtra = String(kFaq.row[3] || '').trim();
+        if (kExtra && kBody.indexOf(esc(kExtra)) === -1) kBody += '<br>' + esc(kExtra).replace(/\n/g, '<br>');
+        kBody += '<div style="margin-top:10px">' + esc(screeningQuestion(ctx.category)) + '</div>';
+        kBody += chipsHtml(followupChips(ctx.category));
+        addMsg(kBody, 'ai');
+        return;
+      }
     }
 
     /* FAQ chuyên biệt (sân bóng/tennis/đánh cá/cột/khoảng giá...) thắng thẻ sản phẩm chung,
