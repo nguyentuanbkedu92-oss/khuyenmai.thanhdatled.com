@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>TDL AI Chatbot v7 — Thành Đạt LED</title>
+<title>TDL AI Chatbot v8 — Thành Đạt LED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -414,9 +414,42 @@ var Pure = (function () {
     else if (s.indexOf('84') === 0 && s.length === 11) s = '0' + s.slice(2);
     return /^0(3|5|7|8|9)\d{8}$/.test(s) ? s : '';
   }
+  /* Mã lead mỗi phiên: TDL-YYMMDD-XXXX */
+  function makeLeadCode(date, rand) {
+    var d = date || new Date();
+    var yy = String(d.getFullYear()).slice(2);
+    var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+    var dd = ('0' + d.getDate()).slice(-2);
+    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    var r = typeof rand === 'function' ? rand : Math.random;
+    var x = '';
+    for (var i = 0; i < 4; i++) x += chars.charAt(Math.floor(r() * chars.length) % chars.length);
+    return 'TDL-' + yy + mm + dd + '-' + x;
+  }
+  /* Tin nhắn Zalo soạn sẵn: khách chỉ bấm gửi, Tuấn mở lên biết ngay nhu cầu */
+  function buildZaloText(d) {
+    d = d || {};
+    var lines = ['Em chào Thành Đạt LED, em cần tư vấn/báo giá ạ.'];
+    if (d.lead) lines.push('Mã lead: ' + d.lead);
+    if (d.need) lines.push('Nhu cầu: ' + d.need);
+    (d.answers || []).forEach(function (a) { if (a) lines.push('- ' + a); });
+    if (d.sku) lines.push('Sản phẩm quan tâm: ' + d.sku);
+    if (d.watt) lines.push('Công suất đã nêu: ' + d.watt + 'W');
+    if (d.quantity) lines.push('Số lượng dự kiến: ' + d.quantity);
+    if (d.province) lines.push('Tỉnh/thành giao hàng: ' + d.province);
+    if (d.type) lines.push('Loại khách: ' + d.type);
+    if (d.name) lines.push('Họ tên: ' + d.name);
+    if (d.phone) lines.push('SĐT/Zalo của em: ' + d.phone);
+    return lines.join('\n');
+  }
+  function zaloLink(base, text) {
+    var b = String(base || 'https://zalo.me/0986474671').split('?')[0];
+    return b + '?text=' + encodeURIComponent(text || '');
+  }
   /* Gói mọi thông tin phụ vào note — API chỉ chắc chắn lưu name/phone/note */
   function buildNote(f) {
     var lines = [];
+    if (f.lead) lines.push('Mã lead: ' + f.lead);
     if (f.need) lines.push('Nhu cầu: ' + f.need);
     if (f.sku) lines.push('Sản phẩm quan tâm: ' + f.sku);
     if (f.quantity) lines.push('Số lượng dự kiến: ' + f.quantity);
@@ -432,7 +465,8 @@ var Pure = (function () {
     CATEGORIES: CATEGORIES, categoryById: categoryById, detectCategory: detectCategory,
     parseEntities: parseEntities, scoreFaq: scoreFaq, rankFaqs: rankFaqs,
     normalizeProduct: normalizeProduct, scoreProduct: scoreProduct, rankProducts: rankProducts,
-    validatePhoneVN: validatePhoneVN, buildNote: buildNote
+    validatePhoneVN: validatePhoneVN, buildNote: buildNote,
+    makeLeadCode: makeLeadCode, buildZaloText: buildZaloText, zaloLink: zaloLink
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
@@ -532,6 +566,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
   var ctx = { category: null, watt: null, quantity: null, budget: null, sku: null };
   var flow = null; /* {id, step, answers:{}} */
   var lastSendAt = 0, submitting = false, lastSubmitAt = 0;
+  var lastForm = {}; /* tên/SĐT/số lượng/tỉnh/loại khách khách đã điền form */
+  var leadCode = (function () {
+    try {
+      var saved = sessionStorage.getItem('tdl_lead_code');
+      if (saved && /^TDL-\d{6}-[A-Z0-9]{4}$/.test(saved)) return saved;
+      var code = P.makeLeadCode();
+      sessionStorage.setItem('tdl_lead_code', code);
+      return code;
+    } catch (e) { return P.makeLeadCode(); }
+  })();
 
   var chatEl = document.getElementById('tdl-chat');
   var inputEl = document.getElementById('tdl-input');
@@ -546,7 +590,55 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       if (s) ctx = Object.assign(ctx, JSON.parse(s));
     } catch (e) {}
   }
-  function zaloUrl() { return P.safeUrl(db.config.zalo) || DEFAULT_CONFIG.zalo; }
+  function zaloText() {
+    var answers = [];
+    var need = '';
+    if (flow) {
+      need = FLOWS[flow.id].title;
+      answers = Object.keys(flow.answers).map(function (k) { return k + ': ' + flow.answers[k]; });
+    } else if (ctx.category && P.categoryById(ctx.category)) {
+      need = P.categoryById(ctx.category).label;
+    }
+    return P.buildZaloText({
+      lead: leadCode, need: need, answers: answers,
+      sku: lastForm.sku || ctx.sku || '', watt: ctx.watt || '',
+      quantity: lastForm.quantity || (ctx.quantity ? ctx.quantity + ' bộ' : ''),
+      province: lastForm.province || '', type: lastForm.type || '',
+      name: lastForm.name || '', phone: lastForm.phone || ''
+    });
+  }
+  function zaloUrl() {
+    return P.zaloLink(P.safeUrl(db.config.zalo) || DEFAULT_CONFIG.zalo, zaloText());
+  }
+  function refreshZaloLinks() {
+    var u = zaloUrl();
+    var a = document.getElementById('tdl-zalo-btn'); if (a) a.href = u;
+    var b = document.getElementById('tdl-zalo-big'); if (b) b.href = u;
+  }
+  /* Chip Zalo render trước khi có ngữ cảnh: cập nhật link ngay lúc bấm.
+     Zalo không bảo đảm tự điền tham số text, nên đồng thời sao chép tóm tắt:
+     nếu ô nhắn Zalo trống, khách chỉ cần dán (giữ ô nhắn -> Dán) rồi gửi. */
+  function copyZaloSummary(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+        return;
+      }
+    } catch (err) {}
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    } catch (err) {}
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="zalo.me"]') : null;
+    if (a) { a.href = zaloUrl(); copyZaloSummary(zaloText()); }
+  }, true);
   function hotline() { return String(db.config.hotline || DEFAULT_CONFIG.hotline); }
 
   /* ---------- Render ---------- */
@@ -632,8 +724,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       });
   }
   function applyConfig() {
-    document.getElementById('tdl-zalo-btn').href = zaloUrl();
-    document.getElementById('tdl-zalo-big').href = zaloUrl();
+    refreshZaloLinks();
     document.getElementById('tdl-zalo-big').textContent = '💬 Nhắn Zalo ' + hotline();
     document.getElementById('tdl-hotline').textContent = hotline();
   }
@@ -659,7 +750,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     var ent = P.parseEntities(value);
     if (ent.watt) ctx.watt = ent.watt;
     if (ent.quantity) ctx.quantity = ent.quantity;
-    saveCtx();
+    saveCtx(); refreshZaloLinks();
     flow.step++;
     if (flow.step < f.steps.length) { askFlowStep(); return; }
     finishFlow();
@@ -702,7 +793,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     if (ent.budget) ctx.budget = ent.budget;
     var skuHit = db.products.filter(function (p) { return P.normalizeVN(text).indexOf(P.normalizeVN(p.sku)) !== -1; })[0];
     if (skuHit) { ctx.sku = skuHit.sku; if (skuHit.catId) ctx.category = skuHit.catId; if (skuHit.wattNum) ctx.watt = skuHit.wattNum; }
-    saveCtx();
+    saveCtx(); refreshZaloLinks();
     return ent;
   }
   function screeningQuestion(catId) {
@@ -919,7 +1010,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
     document.getElementById('f-phone').classList.toggle('invalid', !phone);
     if (!name || !phone) { toast('Anh/chị kiểm tra lại họ tên và số điện thoại giúp em nhé.'); return; }
 
+    lastForm = {
+      name: name, phone: phone,
+      sku: field('q-sku').value.trim(), quantity: field('q-qty').value.trim(),
+      province: field('q-province').value.trim(), type: field('q-type').value
+    };
+    refreshZaloLinks();
     var note = P.buildNote({
+      lead: leadCode,
       need: field('q-need').value.trim(),
       sku: field('q-sku').value.trim(),
       quantity: field('q-qty').value.trim(),
@@ -943,11 +1041,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
       if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       lastSubmitAt = Date.now();
+      refreshZaloLinks();
+      var zaloBig = document.getElementById('tdl-zalo-big');
+      zaloBig.textContent = '💬 Nhắn Zalo kèm tóm tắt nhu cầu';
       formMsg.className = 'tdl-form-msg ok';
-      formMsg.textContent = '✅ Đã gửi thành công! Đội ngũ Thành Đạt LED sẽ liên hệ số ' + phone + ' để báo giá. Cần gấp anh/chị nhắn Zalo ' + hotline() + ' giúp em nhé.';
+      formMsg.innerHTML = '✅ Đã gửi thành công! Mã lead của anh/chị là <b>' + esc(leadCode) + '</b>. Đội ngũ Thành Đạt LED sẽ liên hệ số ' + esc(phone) + ' để báo giá.<br>' +
+        'Khi chuyển khoản, anh/chị ghi nội dung <b>TDL' + esc(phone) + '</b> (TDL + SĐT của anh/chị) để bên em đối chiếu nhanh ạ.<br>' +
+        'Anh/chị bấm nút Zalo bên dưới, tin nhắn tóm tắt nhu cầu đã soạn sẵn và tự sao chép. Nếu Zalo chưa tự điền vào ô nhắn, anh/chị giữ ô nhắn rồi chọn Dán, sau đó bấm gửi là bên em biết ngay anh/chị cần gì.';
       btn.textContent = 'Đã gửi ✓';
-      addAiText('Em đã nhận thông tin của anh/chị ' + name + ' rồi ạ. Đội ngũ Thành Đạt LED sẽ liên hệ báo giá sớm nhất. Cảm ơn anh/chị!');
-      setTimeout(function () { closeQuote(); btn.disabled = false; btn.textContent = 'Gửi yêu cầu báo giá'; }, 2200);
+      addMsg('Em đã nhận thông tin của anh/chị ' + esc(name) + ' rồi ạ. Mã lead của anh/chị là <b>' + esc(leadCode) + '</b>. Khi chuyển khoản anh/chị ghi nội dung <b>TDL' + esc(phone) + '</b> để bên em đối chiếu nhanh nhé.' +
+        chipsHtml([{ label: '💬 Nhắn Zalo kèm tóm tắt nhu cầu', href: zaloUrl(), cls: 'zalo' }]), 'ai');
+      /* không tự đóng form để khách kịp đọc mã lead và bấm Zalo */
+      setTimeout(function () { btn.disabled = false; btn.textContent = 'Gửi yêu cầu báo giá'; }, 2200);
     }).catch(function () {
       if (timer) clearTimeout(timer);
       formMsg.className = 'tdl-form-msg fail';
@@ -964,8 +1069,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Pure;
   welcome.innerHTML = '<div class="icon">💡</div><h3>Chào anh/chị, em là chuyên gia tư vấn chiếu sáng TDL</h3>' +
     '<p>Em giúp anh/chị chọn đúng loại đèn, đúng công suất, đúng ngân sách — đèn pha, đèn đường, nhà xưởng, sân bóng, tennis, pickleball, chiếu cây, solar, nguồn driver, đánh cá 12V/24V và cột đèn.</p>';
   chatEl.appendChild(welcome);
-  addMsg('Anh/chị đang cần tư vấn nhóm nào ạ?' +
-    chipsHtml(GROUP_BUTTONS.map(function (g) { return { label: g.label, action: g.action }; }), 'Tư vấn nhanh'), 'ai');
+  addMsg('Anh/chị chọn nhóm ở menu phía trên, hoặc bấm thử một câu hỏi mẫu ạ:' +
+    chipsHtml([
+      { label: 'Đèn pha 200W giá bao nhiêu?', action: 'ask:đèn pha 200w giá bao nhiêu' },
+      { label: 'Tư vấn đèn sân pickleball', action: 'flow:pha' },
+      { label: 'Báo giá đại lý', action: 'flow:daily' }
+    ], 'Câu hỏi mẫu'), 'ai');
   loadData().then(function () {
     if (db.loadFailed) {
       document.getElementById('tdl-status').textContent = 'Đang trực tuyến · Zalo ' + hotline();
